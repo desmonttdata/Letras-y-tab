@@ -72,8 +72,12 @@ async function onSearch(e) {
     ul.innerHTML = '';
     for (const t of tracks) {
       const li = document.createElement('li');
-      li.innerHTML = `${t.image ? `<img src="${t.image}" alt="" />` : ""}<div><div>${esc(t.name)}</div><div class="muted small">${esc(t.artist)}</div></div>`;
-      li.onclick = () => selectTrack(t, { follow: false });
+      li.innerHTML = `${t.image ? `<img src="${t.image}" alt="" />` : ""}<div class="grow"><div>${esc(t.name)}</div><div class="muted small">${esc(t.artist)}</div></div><span class="spotify-link"></span>`;
+      renderSpotifyLink(li.querySelector('.spotify-link'), t);
+      li.onclick = (ev) => {
+        if (ev.target.closest('a')) return;
+        selectTrack(t, { follow: false });
+      };
       ul.append(li);
     }
     if (!tracks.length) ul.innerHTML = '<li class="muted">Sin resultados</li>';
@@ -102,6 +106,7 @@ async function selectTrack(track, { follow }) {
   $('cover').hidden = !track.image;
   $('title').textContent = track.name;
   $('artist').textContent = track.artist;
+  renderSpotifyLink($('openSpotify'), track);
   $('key').textContent = '';
   $('follow').checked = follow;
   $('lyrics').innerHTML = '<p class="muted">Cargando letra…</p>';
@@ -248,11 +253,22 @@ function startFollowing() {
   state.pollTimer = setInterval(tick, 500);
 }
 
+// Cada cuánto consultar a Spotify: más seguido si suena, menos si está en pausa,
+// para cuidar la cuota de la app.
+const SYNC_PLAYING_MS = 5000;
+const SYNC_PAUSED_MS = 15000;
 let lastSync = 0;
+let syncing = false;
 async function tick() {
-  if (!$('follow').checked || !state.track) return;
-  if (Date.now() - lastSync > 5000) {
+  if (!$('follow').checked || !state.track || syncing) return;
+  if (spotify.isQuotaExceeded()) {
+    $('follow').checked = false;
+    return;
+  }
+  const every = state.anchor?.playing ? SYNC_PLAYING_MS : SYNC_PAUSED_MS;
+  if (Date.now() - lastSync > every) {
     lastSync = Date.now();
+    syncing = true;
     try {
       const now = await spotify.currentlyPlaying();
       if (now && now.track.id !== state.track.id) {
@@ -260,8 +276,14 @@ async function tick() {
         return;
       }
       state.anchor = now ? { progress: now.progressSec, at: Date.now(), playing: now.isPlaying } : null;
-    } catch {
-      /* sin conexión momentánea: seguimos con la estimación */
+    } catch (err) {
+      // Un corte de red momentáneo no detiene el seguimiento; un error de Spotify sí.
+      if (err instanceof spotify.SpotifyError) {
+        $('follow').checked = false;
+        showError(err);
+      }
+    } finally {
+      syncing = false;
     }
   }
   if (!state.anchor) return;
@@ -279,6 +301,24 @@ function highlight(idx) {
     el.classList.toggle('past', i < idx);
   }
   $('lyrics').children[idx]?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
+
+// Atribución a Spotify: logo oficial + enlace a la canción en Spotify,
+// como piden sus pautas de diseño. Si no está el archivo del logo, queda el texto.
+function renderSpotifyLink(el, track) {
+  el.innerHTML = '';
+  if (!track.spotifyUrl) return;
+  const a = document.createElement('a');
+  a.href = track.spotifyUrl;
+  a.target = '_blank';
+  a.rel = 'noopener';
+  a.className = 'spotify-attr';
+  const img = document.createElement('img');
+  img.src = '/assets/spotify-logo.png';
+  img.alt = 'Spotify';
+  img.onerror = () => img.remove();
+  a.append(img, document.createTextNode('Abrir en Spotify'));
+  el.append(a);
 }
 
 function showError(err) {

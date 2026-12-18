@@ -1,7 +1,11 @@
 // Login de Spotify con "Authorization Code + PKCE", todo en el navegador.
 // No necesita el client secret. Guarda el token en localStorage.
+//
+// Pensado para una app de nivel "Personal" de la Web API. Solo usa endpoints
+// de la spec Personal: GET /search y GET /me/player/currently-playing.
 
-const SCOPES = 'user-read-currently-playing user-read-playback-state';
+// Único permiso necesario: ver qué canción suena y en qué segundo va.
+const SCOPES = 'user-read-currently-playing';
 const AUTH_URL = 'https://accounts.spotify.com/authorize';
 const TOKEN_URL = 'https://accounts.spotify.com/api/token';
 const API = 'https://api.spotify.com/v1';
@@ -61,13 +65,25 @@ export async function handleRedirect() {
   return true;
 }
 
+export class SpotifyError extends Error {
+  constructor(message, { status, quota = false } = {}) {
+    super(message);
+    this.status = status;
+    this.quota = quota;
+  }
+}
+
 async function tokenRequest(body) {
   const res = await fetch(TOKEN_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body,
   });
-  if (!res.ok) throw new Error(`Error de token de Spotify (${res.status})`);
+  if (!res.ok) {
+    // Si falla el refresh (token revocado o vencido), hay que volver a autorizar.
+    logout();
+    throw new SpotifyError('Tu sesión de Spotify ya no es válida. Vuelve a conectar con Spotify.', { status: res.status });
+  }
   const t = await res.json();
   const prev = JSON.parse(localStorage.getItem('spotify_token') || '{}');
   localStorage.setItem(
@@ -90,23 +106,84 @@ export function logout() {
 
 async function accessToken() {
   const t = JSON.parse(localStorage.getItem('spotify_token') || 'null');
-  if (!t) throw new Error('No has iniciado sesión en Spotify');
+  if (!t) throw new SpotifyError('No has iniciado sesión en Spotify.');
   if (Date.now() < t.expires_at) return t.access_token;
+  if (!t.refresh_token) {
+    logout();
+    throw new SpotifyError('Tu sesión de Spotify expiró. Vuelve a conectar con Spotify.');
+  }
   await tokenRequest(
     new URLSearchParams({ client_id: cfg.clientId, grant_type: 'refresh_token', refresh_token: t.refresh_token }),
   );
   return JSON.parse(localStorage.getItem('spotify_token')).access_token;
 }
 
-async function api(path) {
+// Si Spotify avisa que se agotó la cuota, dejamos de llamar hasta recargar la página.
+let quotaExceeded = false;
+export function isQuotaExceeded() {
+  return quotaExceeded;
+}
+
+const MAX_RETRIES = 3;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function api(path, attempt = 0) {
+  if (quotaExceeded) throw quotaError();
   const res = await fetch(`${API}${path}`, { headers: { Authorization: `Bearer ${await accessToken()}` } });
   if (res.status === 204) return null;
-  if (res.status === 401) {
-    logout();
-    throw new Error('La sesión de Spotify expiró; vuelve a conectar.');
+  if (res.ok) return res.json();
+
+  const body = await res.json().catch(() => ({}));
+  const err = body.error || {};
+  switch (res.status) {
+    case 401:
+      // Token rechazado: intentamos una vez con un token nuevo; si no, a reconectar.
+      if (attempt === 0) {
+        expireToken();
+        return api(path, attempt + 1);
+      }
+      logout();
+      throw new SpotifyError('Tu sesión de Spotify expiró. Vuelve a conectar con Spotify.', { status: 401 });
+    case 403:
+      throw new SpotifyError(
+        'Spotify negó el acceso (403). Causas probables: tu cuenta no está agregada en "User Management" de la app, ' +
+          'el dueño de la app no tiene Spotify Premium, o falta un permiso (vuelve a conectar para darlo).',
+        { status: 403 },
+      );
+    case 429: {
+      if (err.reason === 'QUOTA_EXCEEDED' || body.reason === 'QUOTA_EXCEEDED') {
+        quotaExceeded = true;
+        throw quotaError();
+      }
+      if (attempt < MAX_RETRIES) {
+        const wait = Number(res.headers.get('Retry-After')) || 2 ** attempt;
+        await sleep(Math.min(wait, 30) * 1000);
+        return api(path, attempt + 1);
+      }
+      throw new SpotifyError('Spotify está limitando las consultas. Espera un momento y vuelve a intentar.', { status: 429 });
+    }
+    case 400:
+      throw new SpotifyError(`Spotify no entendió la consulta: ${err.message || 'solicitud inválida'}.`, { status: 400 });
+    case 404:
+      throw new SpotifyError('Spotify no encontró lo que buscabas.', { status: 404 });
+    default:
+      if (res.status >= 500) {
+        throw new SpotifyError('Spotify tiene problemas en este momento. Intenta de nuevo en un rato.', { status: res.status });
+      }
+      throw new SpotifyError(`Spotify respondió con un error (${res.status}): ${err.message || 'sin detalle'}.`, { status: res.status });
   }
-  if (!res.ok) throw new Error(`Spotify respondió ${res.status}`);
-  return res.json();
+}
+
+function quotaError() {
+  return new SpotifyError(
+    'Se agotó la cuota de consultas de tu app de Spotify. La app deja de consultar a Spotify hasta que recargues la página más tarde.',
+    { status: 429, quota: true },
+  );
+}
+
+function expireToken() {
+  const t = JSON.parse(localStorage.getItem('spotify_token') || 'null');
+  if (t) localStorage.setItem('spotify_token', JSON.stringify({ ...t, expires_at: 0 }));
 }
 
 export function simplifyTrack(t) {
@@ -118,17 +195,19 @@ export function simplifyTrack(t) {
     album: t.album?.name,
     image: t.album?.images?.at(-1)?.url,
     durationSec: t.duration_ms / 1000,
+    spotifyUrl: t.external_urls?.spotify || null,
   };
 }
 
 export async function searchTracks(q) {
-  const data = await api(`/search?type=track&limit=10&q=${encodeURIComponent(q)}`);
+  const data = await api(`/search?type=track&limit=10&q=${encodeURIComponent(q.slice(0, 250))}`);
   return data.tracks.items.map(simplifyTrack);
 }
 
 // Canción que suena ahora (o null). Incluye el avance para resaltar la línea actual.
 export async function currentlyPlaying() {
   const data = await api('/me/player/currently-playing');
-  if (!data || !data.item || data.currently_playing_type !== 'track') return null;
-  return { track: simplifyTrack(data.item), progressSec: data.progress_ms / 1000, isPlaying: data.is_playing };
+  // Ignoramos podcasts, anuncios y archivos locales (sin id de Spotify).
+  if (!data || !data.item || data.currently_playing_type !== 'track' || !data.item.id) return null;
+  return { track: simplifyTrack(data.item), progressSec: (data.progress_ms ?? 0) / 1000, isPlaying: data.is_playing };
 }

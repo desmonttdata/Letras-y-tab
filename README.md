@@ -29,10 +29,23 @@ Copia `.env.example` a `.env` y completa:
 | `MUSICAI_API_KEY` | Dashboard de desarrolladores de [Music AI](https://music.ai) (la API de Moises) | ⏳ falta |
 | `MUSICAI_CHORDS_WORKFLOW` | En Music AI, crea un workflow con el módulo de acordes (Chords) que reciba `inputUrl`, y copia su *slug* | ⏳ falta |
 
-Notas:
-- Spotify ya no acepta `localhost` como redirect; usa `127.0.0.1` tal cual.
-- Mientras la app de Spotify esté en "modo desarrollo", solo pueden entrar las cuentas que agregues en *User Management* del dashboard. Revisa en el dashboard los requisitos vigentes de tu cuenta.
-- Sin las claves de Moises la app igual muestra letras; solo se desactiva la detección de acordes.
+### Requisitos de Spotify (apps de nivel "Personal")
+
+- **El dueño de la app necesita Spotify Premium.** Sin Premium, Spotify responde 403 a todas las consultas.
+- Solo pueden entrar el dueño y hasta **5 personas** agregadas en *User Management* de la app. Cualquier otra cuenta recibe 403 aunque inicie sesión bien.
+- Redirect URI: `http://127.0.0.1:8888/callback`, exactamente así (no `localhost`). Se agrega en el dashboard, en *Settings* de la app, sección *Redirect URIs*.
+- La app pide un solo permiso: `user-read-currently-playing` (ver qué suena y en qué segundo va).
+- Solo usa dos endpoints de la spec Personal: `GET /search` y `GET /me/player/currently-playing`.
+- Si Spotify limita las consultas (429), la app espera lo que indica `Retry-After` y reintenta hasta 3 veces. Si la cuota se agota (`QUOTA_EXCEEDED`), deja de consultar a Spotify hasta que recargues la página. Para no gastar cuota, consulta cada 5 s mientras suena y cada 15 s en pausa.
+- Uso personal y no comercial. Para uso comercial o más usuarios hay que postular en [developer.spotify.com/business/apply](https://developer.spotify.com/business/apply).
+
+**Logo de Spotify:** las pautas de diseño piden atribuir el contenido con el logo oficial. Descárgalo desde [developer.spotify.com/documentation/design](https://developer.spotify.com/documentation/design) y guárdalo como `public/assets/spotify-logo.png`. Mientras no esté, la app muestra solo el enlace "Abrir en Spotify".
+
+**Sobre el audio para Moises:** sube un archivo tuyo (por ejemplo, un MP3 que compraste). No se usa ni se puede usar audio sacado de Spotify, y la app no envía contenido de Spotify a Moises: solo el archivo que subes.
+
+**Qué se guarda:** en `data/chords/` solo el resultado de acordes de Moises, con el id de la canción como nombre de archivo. En el navegador, el token de sesión y el tono elegido por canción. No se guardan carátulas, nombres ni otro contenido de Spotify.
+
+Sin las claves de Moises la app igual muestra letras; solo se desactiva la detección de acordes.
 
 ## Correr en tu computador
 

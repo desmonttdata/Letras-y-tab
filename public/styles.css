@@ -11,7 +11,7 @@ input[type=search] { flex: 1; padding: .55rem .8rem; border-radius: 999px; borde
 #results { list-style: none; padding: 0; margin: 0; }
 #results li { display: flex; gap: .75rem; align-items: center; padding: .5rem; border-radius: 8px; cursor: pointer; }
 #results li:hover { background: var(--card); }
-#results img, #cover { width: 48px; height: 48px; border-radius: 4px; object-fit: cover; }
+#results li > img, #cover { width: 48px; height: 48px; border-radius: 4px; object-fit: cover; }
 .song-head { display: flex; gap: 1rem; align-items: center; margin: 1.5rem 0 1rem; }
 .song-head h2 { margin: 0; }
 .song-head p { margin: .2rem 0; }
@@ -39,3 +39,7 @@ input[type=search] { flex: 1; padding: .55rem .8rem; border-radius: 999px; borde
 .cd-dot { fill: var(--fg); }
 .cd-open { fill: none; stroke: var(--fg); stroke-width: 1.2; }
 .cd-mark, .cd-fret, .cd-muted { fill: var(--muted); font: 10px system-ui, sans-serif; }
+.grow { flex: 1; }
+.spotify-attr { display: inline-flex; align-items: center; gap: .4rem; color: var(--fg); font-size: .85rem; text-decoration: none; }
+.spotify-attr:hover { text-decoration: underline; }
+.spotify-attr img { height: 21px; width: auto; border-radius: 0; }
