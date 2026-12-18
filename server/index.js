@@ -4,9 +4,8 @@ import multer from 'multer';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { findLyrics } from './lrclib.js';
-import { musicAiConfigured, uploadAudio, createChordsJob, getJob, readChordsResult } from './musicai.js';
+import { detectChords } from './chord-detect.js';
 import { getCached, setCached } from './cache.js';
-import { normalizeChordEvents } from '../public/lib/chords.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -18,12 +17,7 @@ app.get('/api/config', (_req, res) => {
   res.json({
     spotifyClientId: process.env.SPOTIFY_CLIENT_ID || null,
     spotifyRedirectUri: process.env.SPOTIFY_REDIRECT_URI || `http://127.0.0.1:${PORT}/callback`,
-    musicAiReady: musicAiConfigured(),
-    missing: [
-      !process.env.SPOTIFY_CLIENT_ID && 'SPOTIFY_CLIENT_ID',
-      !process.env.MUSICAI_API_KEY && 'MUSICAI_API_KEY',
-      !process.env.MUSICAI_CHORDS_WORKFLOW && 'MUSICAI_CHORDS_WORKFLOW',
-    ].filter(Boolean),
+    missing: [!process.env.SPOTIFY_CLIENT_ID && 'SPOTIFY_CLIENT_ID'].filter(Boolean),
   });
 });
 
@@ -50,37 +44,19 @@ app.get('/api/chords/:trackId', async (req, res) => {
   }
 });
 
-// Sube el audio de la canción y empieza el análisis con Moises.
+// Analiza el audio de la canción en este mismo computador y guarda los acordes.
 // Spotify no entrega el audio, por eso el archivo lo aporta el usuario.
+// El análisis es local: el audio no sale de tu computador y no se guarda.
 app.post('/api/chords/:trackId/analyze', upload.single('audio'), async (req, res) => {
-  if (!musicAiConfigured()) {
-    return res.status(503).json({ error: 'Falta configurar MUSICAI_API_KEY y MUSICAI_CHORDS_WORKFLOW en .env' });
-  }
   if (!req.file) return res.status(400).json({ error: 'Adjunta un archivo de audio (campo "audio")' });
   try {
-    const url = await uploadAudio(req.file.buffer, req.file.mimetype);
-    const jobId = await createChordsJob(url, `chords ${req.params.trackId}`);
-    res.json({ jobId });
-  } catch (err) {
-    res.status(502).json({ error: err.message });
-  }
-});
-
-// Estado del análisis. Cuando termina, normaliza los acordes y los guarda.
-app.get('/api/jobs/:jobId', async (req, res) => {
-  try {
-    const job = await getJob(req.params.jobId);
-    if (job.status !== 'SUCCEEDED') {
-      return res.json({ status: job.status, error: job.error || null });
-    }
-    const { raw, key } = await readChordsResult(job.result);
-    const chords = normalizeChordEvents(raw);
-    const payload = { status: 'SUCCEEDED', key, chords, analyzedAt: new Date().toISOString() };
-    const trackId = req.query.trackId;
-    if (trackId) await setCached(String(trackId), payload);
+    const { key, chords } = await detectChords(req.file.buffer);
+    if (!chords.length) return res.status(422).json({ error: 'No se detectaron acordes en este audio' });
+    const payload = { key, chords, detector: 'local', analyzedAt: new Date().toISOString() };
+    await setCached(req.params.trackId, payload);
     res.json(payload);
   } catch (err) {
-    res.status(502).json({ error: err.message });
+    res.status(400).json({ error: `No se pudo analizar el audio: ${err.message}` });
   }
 });
 

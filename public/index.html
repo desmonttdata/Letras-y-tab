@@ -21,29 +21,44 @@
           <input id="q" type="search" placeholder="Busca una canción o artista" autocomplete="off" />
           <button>Buscar</button>
         </form>
+        <div id="resultsHead" class="results-head" hidden>
+          <span class="muted small">Resultados de</span>
+          <span class="spotify-logo-slot"></span>
+        </div>
         <ul id="results"></ul>
       </section>
 
       <section id="song" hidden>
         <div class="song-head">
           <img id="cover" alt="" />
-          <div>
-            <h2 id="title"></h2>
-            <p id="artist"></p>
+          <div class="grow">
+            <h2><a id="title" class="meta-link" target="_blank" rel="noopener"></a></h2>
+            <p><a id="artist" class="meta-link" target="_blank" rel="noopener"></a></p>
             <p id="key" class="muted"></p>
           </div>
+          <div id="openSpotify"></div>
         </div>
 
         <div id="chordsPanel" class="panel">
           <p id="chordsStatus" class="muted"></p>
           <form id="analyzeForm" hidden>
             <label>
-              Sube el audio de esta canción (MP3, WAV, M4A) para detectar los acordes con Moises:
+              Sube el audio de esta canción (MP3, M4A, WAV, FLAC u OGG) para detectar los acordes. Se analiza en tu computador:
               <input id="audio" type="file" accept="audio/*" required />
             </label>
             <button>Detectar acordes</button>
           </form>
         </div>
+
+        <div id="tools" class="tools" hidden>
+          <span>Tono</span>
+          <button id="down" class="secondary small-btn" aria-label="Bajar medio tono">−</button>
+          <strong id="shift">0</strong>
+          <button id="up" class="secondary small-btn" aria-label="Subir medio tono">+</button>
+          <button id="reset" class="secondary small-btn" hidden>Original</button>
+          <label><input id="showDiagrams" type="checkbox" checked /> Diagramas</label>
+        </div>
+        <div id="diagrams" class="diagrams"></div>
 
         <label class="toggle"><input id="follow" type="checkbox" checked /> Seguir la canción en Spotify</label>
         <div id="lyrics"></div>
