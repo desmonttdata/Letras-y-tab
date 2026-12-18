@@ -193,7 +193,11 @@ export function simplifyTrack(t) {
     artist: t.artists.map((a) => a.name).join(', '),
     mainArtist: t.artists[0]?.name,
     album: t.album?.name,
+    // Spotify entrega las carátulas de mayor a menor; usamos la más chica para
+    // la lista y una mediana para la vista de la canción.
     image: t.album?.images?.at(-1)?.url,
+    imageLarge: (t.album?.images?.length > 1 ? t.album.images.at(-2) : t.album?.images?.[0])?.url,
+    artistUrl: t.artists[0]?.external_urls?.spotify || null,
     durationSec: t.duration_ms / 1000,
     spotifyUrl: t.external_urls?.spotify || null,
   };

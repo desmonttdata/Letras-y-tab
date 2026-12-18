@@ -21,18 +21,22 @@
           <input id="q" type="search" placeholder="Busca una canción o artista" autocomplete="off" />
           <button>Buscar</button>
         </form>
+        <div id="resultsHead" class="results-head" hidden>
+          <span class="muted small">Resultados de</span>
+          <span class="spotify-logo-slot"></span>
+        </div>
         <ul id="results"></ul>
       </section>
 
       <section id="song" hidden>
         <div class="song-head">
           <img id="cover" alt="" />
-          <div>
-            <h2 id="title"></h2>
-            <p id="artist"></p>
-            <p id="openSpotify"></p>
+          <div class="grow">
+            <h2><a id="title" class="meta-link" target="_blank" rel="noopener"></a></h2>
+            <p><a id="artist" class="meta-link" target="_blank" rel="noopener"></a></p>
             <p id="key" class="muted"></p>
           </div>
+          <div id="openSpotify"></div>
         </div>
 
         <div id="chordsPanel" class="panel">

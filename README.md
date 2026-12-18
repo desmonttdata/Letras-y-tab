@@ -39,7 +39,9 @@ Copia `.env.example` a `.env` y completa:
 - Si Spotify limita las consultas (429), la app espera lo que indica `Retry-After` y reintenta hasta 3 veces. Si la cuota se agota (`QUOTA_EXCEEDED`), deja de consultar a Spotify hasta que recargues la página. Para no gastar cuota, consulta cada 5 s mientras suena y cada 15 s en pausa.
 - Uso personal y no comercial. Para uso comercial o más usuarios hay que postular en [developer.spotify.com/business/apply](https://developer.spotify.com/business/apply).
 
-**Logo de Spotify:** las pautas de diseño piden atribuir el contenido con el logo oficial. Descárgalo desde [developer.spotify.com/documentation/design](https://developer.spotify.com/documentation/design) y guárdalo como `public/assets/spotify-logo.png`. Mientras no esté, la app muestra solo el enlace "Abrir en Spotify".
+**Logo de Spotify:** las [pautas de diseño](https://developer.spotify.com/personal/documentation/design) piden atribuir con el logo completo (icono + palabra). Descarga el [logo completo](https://developer.spotify.com/images/guidelines/design/2024-spotify-full-logo.zip), descomprímelo y copia la versión **blanca en PNG** como `public/assets/spotify-logo-white.png` (el fondo de la app es oscuro). La app lo muestra con al menos 70 px de ancho y su zona libre alrededor. Mientras no esté, aparece solo el texto "Spotify"; la app nunca dibuja un logo propio.
+
+Otras pautas que ya sigue la app: carátulas sin recortar con bordes redondeados (4 px chicas, 8 px grandes), nombre de canción y artista enlazados a Spotify, enlaces "LISTEN ON SPOTIFY" / "OPEN SPOTIFY", y la interfaz no usa el verde de Spotify.
 
 **Sobre el audio para Moises:** sube un archivo tuyo (por ejemplo, un MP3 que compraste). No se usa ni se puede usar audio sacado de Spotify, y la app no envía contenido de Spotify a Moises: solo el archivo que subes.
 

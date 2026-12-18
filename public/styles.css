@@ -1,4 +1,4 @@
-:root { --bg: #121212; --card: #1e1e1e; --fg: #f2f2f2; --muted: #9a9a9a; --accent: #1db954; --chord: #ffb74d; }
+:root { --bg: #121212; --card: #1e1e1e; --fg: #f2f2f2; --muted: #9a9a9a; --accent: #7cc4ff; --chord: #ffb74d; }
 * { box-sizing: border-box; }
 body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--fg); }
 header { display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.5rem; border-bottom: 1px solid #2a2a2a; }
@@ -11,7 +11,10 @@ input[type=search] { flex: 1; padding: .55rem .8rem; border-radius: 999px; borde
 #results { list-style: none; padding: 0; margin: 0; }
 #results li { display: flex; gap: .75rem; align-items: center; padding: .5rem; border-radius: 8px; cursor: pointer; }
 #results li:hover { background: var(--card); }
-#results li > img, #cover { width: 48px; height: 48px; border-radius: 4px; object-fit: cover; }
+/* Carátulas: sin recortar ni deformar (son cuadradas), con bordes redondeados
+   como piden las pautas de Spotify: 4 px en tamaño chico, 8 px en grande. */
+.artwork-sm { width: 48px; height: auto; aspect-ratio: auto; border-radius: 4px; flex: none; }
+#cover { width: 112px; height: auto; border-radius: 8px; flex: none; }
 .song-head { display: flex; gap: 1rem; align-items: center; margin: 1.5rem 0 1rem; }
 .song-head h2 { margin: 0; }
 .song-head p { margin: .2rem 0; }
@@ -40,6 +43,16 @@ input[type=search] { flex: 1; padding: .55rem .8rem; border-radius: 999px; borde
 .cd-open { fill: none; stroke: var(--fg); stroke-width: 1.2; }
 .cd-mark, .cd-fret, .cd-muted { fill: var(--muted); font: 10px system-ui, sans-serif; }
 .grow { flex: 1; }
-.spotify-attr { display: inline-flex; align-items: center; gap: .4rem; color: var(--fg); font-size: .85rem; text-decoration: none; }
-.spotify-attr:hover { text-decoration: underline; }
-.spotify-attr img { height: 21px; width: auto; border-radius: 0; }
+.meta { min-width: 0; }
+.ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.meta-link { color: inherit; text-decoration: none; }
+.meta-link[href]:hover { text-decoration: underline; }
+.song-head h2, .song-head p { overflow-wrap: anywhere; }
+.results-head { display: flex; align-items: center; gap: .5rem; margin-top: .5rem; }
+/* Zona de exclusión del logo: la mitad del alto del icono (~12 px con logo de 24 px). */
+.spotify-attr { display: flex; flex-direction: column; align-items: center; gap: .5rem; flex: none; }
+.spotify-logo { display: block; height: 24px; width: auto; min-width: 70px; padding: 12px; box-sizing: content-box; }
+.spotify-logo-slot .spotify-logo { padding: 12px 0; }
+.spotify-wordmark-fallback { font-weight: 700; padding: 12px; }
+.listen { color: var(--fg); font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-decoration: none; border: 1px solid #555; border-radius: 999px; padding: .3rem .7rem; white-space: nowrap; }
+.listen:hover { border-color: var(--fg); }

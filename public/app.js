@@ -70,10 +70,15 @@ async function onSearch(e) {
   try {
     const tracks = await spotify.searchTracks(q);
     ul.innerHTML = '';
+    $('resultsHead').hidden = tracks.length === 0;
+    renderLogo($('resultsHead').querySelector('.spotify-logo-slot'));
     for (const t of tracks) {
       const li = document.createElement('li');
-      li.innerHTML = `${t.image ? `<img src="${t.image}" alt="" />` : ""}<div class="grow"><div>${esc(t.name)}</div><div class="muted small">${esc(t.artist)}</div></div><span class="spotify-link"></span>`;
-      renderSpotifyLink(li.querySelector('.spotify-link'), t);
+      li.innerHTML =
+        `${t.image ? `<img class="artwork-sm" src="${t.image}" alt="" />` : ''}` +
+        `<div class="grow meta"><div class="ellipsis" title="${esc(t.name)}">${esc(t.name)}</div>` +
+        `<div class="muted small ellipsis" title="${esc(t.artist)}">${esc(t.artist)}</div></div>` +
+        (t.spotifyUrl ? `<a class="listen small" href="${t.spotifyUrl}" target="_blank" rel="noopener">OPEN SPOTIFY</a>` : '');
       li.onclick = (ev) => {
         if (ev.target.closest('a')) return;
         selectTrack(t, { follow: false });
@@ -101,12 +106,13 @@ async function selectTrack(track, { follow }) {
   state.lines = [];
   state.chords = [];
   $('results').innerHTML = '';
+  $('resultsHead').hidden = true;
   $('song').hidden = false;
-  $('cover').src = track.image || '';
-  $('cover').hidden = !track.image;
-  $('title').textContent = track.name;
-  $('artist').textContent = track.artist;
-  renderSpotifyLink($('openSpotify'), track);
+  $('cover').src = track.imageLarge || track.image || '';
+  $('cover').hidden = !(track.imageLarge || track.image);
+  setLink($('title'), track.name, track.spotifyUrl);
+  setLink($('artist'), track.artist, track.artistUrl || track.spotifyUrl);
+  renderSpotifyAttribution($('openSpotify'), track);
   $('key').textContent = '';
   $('follow').checked = follow;
   $('lyrics').innerHTML = '<p class="muted">Cargando letra…</p>';
@@ -303,22 +309,50 @@ function highlight(idx) {
   $('lyrics').children[idx]?.scrollIntoView({ block: 'center', behavior: 'smooth' });
 }
 
-// Atribución a Spotify: logo oficial + enlace a la canción en Spotify,
-// como piden sus pautas de diseño. Si no está el archivo del logo, queda el texto.
-function renderSpotifyLink(el, track) {
+// Atribución a Spotify, según sus pautas de diseño: logo completo (icono +
+// palabra) en blanco sobre fondo oscuro, de al menos 70 px de ancho y con zona
+// libre alrededor, más un enlace "LISTEN ON SPOTIFY" a la canción.
+const LOGO_SRC = '/assets/spotify-logo-white.png';
+
+function renderLogo(el) {
   el.innerHTML = '';
-  if (!track.spotifyUrl) return;
-  const a = document.createElement('a');
-  a.href = track.spotifyUrl;
-  a.target = '_blank';
-  a.rel = 'noopener';
-  a.className = 'spotify-attr';
   const img = document.createElement('img');
-  img.src = '/assets/spotify-logo.png';
+  img.src = LOGO_SRC;
   img.alt = 'Spotify';
-  img.onerror = () => img.remove();
-  a.append(img, document.createTextNode('Abrir en Spotify'));
-  el.append(a);
+  img.className = 'spotify-logo';
+  img.onerror = () => {
+    // Sin el archivo oficial no dibujamos un logo propio: queda el nombre en texto.
+    const span = document.createElement('span');
+    span.className = 'spotify-wordmark-fallback';
+    span.textContent = 'Spotify';
+    img.replaceWith(span);
+  };
+  el.append(img);
+}
+
+function renderSpotifyAttribution(el, track) {
+  el.innerHTML = '';
+  el.className = 'spotify-attr';
+  const logo = document.createElement('div');
+  renderLogo(logo);
+  el.append(logo);
+  if (track.spotifyUrl) {
+    const a = document.createElement('a');
+    a.href = track.spotifyUrl;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.className = 'listen';
+    a.textContent = 'LISTEN ON SPOTIFY';
+    el.append(a);
+  }
+}
+
+// Los metadatos de Spotify (canción, artista) siempre enlazan de vuelta a Spotify.
+function setLink(a, text, href) {
+  a.textContent = text;
+  a.title = text;
+  if (href) a.href = href;
+  else a.removeAttribute('href');
 }
 
 function showError(err) {
