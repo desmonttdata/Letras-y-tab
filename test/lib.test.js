@@ -73,3 +73,27 @@ test('activeLineIndex', () => {
   assert.equal(activeLineIndex(lines, 5.2), 1);
   assert.equal(activeLineIndex(lines, 100), 2);
 });
+
+import { transposeChord, chordShape, chordSvg } from '../public/lib/theory.js';
+
+test('transposeChord sube y baja con escritura de guitarra', () => {
+  assert.equal(transposeChord('C', 2), 'D');
+  assert.equal(transposeChord('A', 1), 'Bb');
+  assert.equal(transposeChord('F#m7', 2), 'G#m7');
+  assert.equal(transposeChord('D/F#', 2), 'E/G#');
+  assert.equal(transposeChord('C', -1), 'B');
+  assert.equal(transposeChord('Bb', 12), 'Bb');
+  assert.equal(transposeChord('???', 3), '???');
+});
+
+test('chordShape usa acordes al aire y cejillas', () => {
+  assert.deepEqual(chordShape('G'), { frets: [3, 2, 0, 0, 0, 3], baseFret: 1 });
+  assert.deepEqual(chordShape('F'), { frets: [1, 3, 3, 2, 1, 1], baseFret: 1 });
+  assert.deepEqual(chordShape('Cm'), { frets: [null, 3, 5, 5, 4, 3], baseFret: 3 });
+  assert.equal(chordShape('Xyz'), null);
+});
+
+test('chordSvg dibuja el nombre y marca acordes desconocidos', () => {
+  assert.match(chordSvg('Em'), /<svg[^>]*>.*Em/);
+  assert.match(chordSvg('C13#11'), />\?</);
+});

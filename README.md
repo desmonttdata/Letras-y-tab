@@ -1,6 +1,6 @@
 # Letras y Tab
 
-Elige una canción de Spotify (o usa la que está sonando) y ve su **letra con los acordes en cifrado americano** (C, Dm, G7, F#m7b5…), resaltando la línea que se canta en este momento.
+Elige una canción de Spotify (o usa la que está sonando) y ve su **letra con los acordes en cifrado americano** (C, Dm, G7, F#m7b5…), resaltando la línea que se canta en este momento. Puedes subir o bajar el tono y ver el diagrama de guitarra de cada acorde.
 
 ## Cómo funciona
 
@@ -53,11 +53,11 @@ Pruebas: `npm test`
   - `lib/lrc.js` — lee letras con tiempos (formato LRC).
   - `lib/chords.js` — convierte acordes del detector a cifrado americano.
   - `lib/align.js` — ubica cada acorde sobre la línea de letra que corresponde.
+  - `lib/theory.js` — transposición de tono y diagramas de guitarra.
 - `server/` — Express: proxy de letras, cliente de Music AI y caché de acordes.
 - `data/` — acordes ya analizados (no se sube a git).
 
 ## Pendiente / próximos pasos
 
 - Confirmar el formato exacto de salida del workflow de acordes de Music AI con una clave real (el parser acepta varios formatos comunes, pero hay que validarlo).
-- Transponer acordes y mostrar diagramas de guitarra.
 - Desplegar en internet (por ahora corre en tu computador).

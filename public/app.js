@@ -1,9 +1,10 @@
 import * as spotify from './lib/spotify.js';
 import { parseLrc, plainToLines } from './lib/lrc.js';
 import { alignChordsToLines, activeLineIndex, chordRow } from './lib/align.js';
+import { transposeChord, chordSvg } from './lib/theory.js';
 
 const $ = (id) => document.getElementById(id);
-const state = { config: null, track: null, lines: [], chords: [], aligned: [], pollTimer: null, anchor: null };
+const state = { config: null, track: null, lines: [], chords: [], aligned: [], pollTimer: null, anchor: null, shift: 0 };
 
 init().catch(showError);
 
@@ -21,6 +22,14 @@ async function init() {
   $('nowPlaying').addEventListener('click', onNowPlaying);
   $('analyzeForm').addEventListener('submit', onAnalyze);
   $('follow').addEventListener('change', () => (state.anchor = null));
+  $('up').addEventListener('click', () => setShift(state.shift + 1));
+  $('down').addEventListener('click', () => setShift(state.shift - 1));
+  $('reset').addEventListener('click', () => setShift(0));
+  $('showDiagrams').checked = localStorage.getItem('showDiagrams') !== '0';
+  $('showDiagrams').addEventListener('change', () => {
+    localStorage.setItem('showDiagrams', $('showDiagrams').checked ? '1' : '0');
+    renderDiagrams();
+  });
 }
 
 function renderSetupNotice() {
@@ -96,6 +105,7 @@ async function selectTrack(track, { follow }) {
   $('key').textContent = '';
   $('follow').checked = follow;
   $('lyrics').innerHTML = '<p class="muted">Cargando letra…</p>';
+  state.shift = Number(localStorage.getItem(`shift:${track.id}`)) || 0;
 
   await Promise.all([loadLyrics(track), loadChords(track)]);
   render();
@@ -174,8 +184,41 @@ async function pollJob(jobId, trackId) {
   }
 }
 
+// Cambia el tono en semitonos y lo recuerda por canción. Se mantiene entre
+// -5 y +6, porque 12 semitonos es el mismo acorde (+7 equivale a -5).
+function setShift(n) {
+  const m = ((n % 12) + 12) % 12;
+  state.shift = m > 6 ? m - 12 : m;
+  if (state.track) localStorage.setItem(`shift:${state.track.id}`, String(state.shift));
+  render();
+}
+
+function shiftedChords() {
+  return state.chords.map((c) => ({ ...c, chord: transposeChord(c.chord, state.shift) }));
+}
+
+function renderTools() {
+  const has = state.chords.length > 0;
+  $('tools').hidden = !has;
+  $('shift').textContent = state.shift > 0 ? `+${state.shift}` : String(state.shift);
+  $('reset').hidden = state.shift === 0;
+}
+
+// Diagramas de guitarra de los acordes de la canción, en orden de aparición.
+function renderDiagrams() {
+  const box = $('diagrams');
+  if (!$('showDiagrams').checked || !state.chords.length) {
+    box.innerHTML = '';
+    return;
+  }
+  const unique = [...new Set(shiftedChords().map((c) => c.chord.split('/')[0]))];
+  box.innerHTML = unique.map(chordSvg).join('');
+}
+
 function render() {
-  state.aligned = alignChordsToLines(state.lines, state.chords);
+  renderTools();
+  renderDiagrams();
+  state.aligned = alignChordsToLines(state.lines, shiftedChords());
   const box = $('lyrics');
   box.innerHTML = '';
   state.aligned.forEach((line, i) => {
