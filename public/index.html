@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Letras y Tab</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Letras y Tab</h1>
+      <div id="auth"></div>
+    </header>
+
+    <div id="setup" class="notice" hidden></div>
+
+    <main>
+      <section id="picker" hidden>
+        <button id="nowPlaying">🎧 Usar la canción que suena ahora</button>
+        <form id="searchForm">
+          <input id="q" type="search" placeholder="Busca una canción o artista" autocomplete="off" />
+          <button>Buscar</button>
+        </form>
+        <ul id="results"></ul>
+      </section>
+
+      <section id="song" hidden>
+        <div class="song-head">
+          <img id="cover" alt="" />
+          <div>
+            <h2 id="title"></h2>
+            <p id="artist"></p>
+            <p id="key" class="muted"></p>
+          </div>
+        </div>
+
+        <div id="chordsPanel" class="panel">
+          <p id="chordsStatus" class="muted"></p>
+          <form id="analyzeForm" hidden>
+            <label>
+              Sube el audio de esta canción (MP3, WAV, M4A) para detectar los acordes con Moises:
+              <input id="audio" type="file" accept="audio/*" required />
+            </label>
+            <button>Detectar acordes</button>
+          </form>
+        </div>
+
+        <label class="toggle"><input id="follow" type="checkbox" checked /> Seguir la canción en Spotify</label>
+        <div id="lyrics"></div>
+        <p id="lyricsSource" class="muted small"></p>
+      </section>
+    </main>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
