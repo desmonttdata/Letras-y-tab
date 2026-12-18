@@ -39,8 +39,7 @@ function renderSetupNotice() {
   el.hidden = false;
   el.innerHTML =
     `<strong>Falta configuración:</strong> ${missing.map((m) => `<code>${m}</code>`).join(', ')}. ` +
-    'Agrégalas en el archivo <code>.env</code> y reinicia el servidor (ver README). ' +
-    (state.config.spotifyClientId ? 'Mientras tanto puedes ver letras, pero no detectar acordes.' : '');
+    'Agrégala en el archivo <code>.env</code> y reinicia el servidor (ver README).';
 }
 
 function renderAuth() {
@@ -145,12 +144,7 @@ async function loadChords(t) {
     const data = await res.json();
     state.chords = data.chords;
     $('key').textContent = data.key ? `Tonalidad: ${data.key}` : '';
-    status.textContent = `Acordes detectados con Moises (${data.chords.length} cambios).`;
-    form.hidden = true;
-    return;
-  }
-  if (!state.config.musicAiReady) {
-    status.textContent = 'Para ver acordes falta configurar la clave de Moises (MUSICAI_API_KEY) y el workflow de acordes.';
+    status.textContent = `Acordes detectados automáticamente (${data.chords.length} cambios). Pueden tener errores.`;
     form.hidden = true;
     return;
   }
@@ -165,15 +159,13 @@ async function onAnalyze(e) {
   const trackId = state.track.id;
   const status = $('chordsStatus');
   $('analyzeForm').hidden = true;
-  status.textContent = 'Subiendo audio a Moises…';
+  status.textContent = 'Analizando acordes en tu computador (unos segundos)…';
   try {
     const fd = new FormData();
     fd.append('audio', file);
     const res = await fetch(`/api/chords/${trackId}/analyze`, { method: 'POST', body: fd });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error);
-    status.textContent = 'Analizando acordes (puede tardar uno o dos minutos)…';
-    await pollJob(data.jobId, trackId);
     if (state.track?.id === trackId) {
       await loadChords(state.track);
       render();
@@ -181,17 +173,6 @@ async function onAnalyze(e) {
   } catch (err) {
     status.textContent = `Error: ${err.message}`;
     $('analyzeForm').hidden = false;
-  }
-}
-
-async function pollJob(jobId, trackId) {
-  for (;;) {
-    await sleep(4000);
-    const res = await fetch(`/api/jobs/${jobId}?trackId=${trackId}`);
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error);
-    if (data.status === 'SUCCEEDED') return data;
-    if (data.status === 'FAILED') throw new Error(data.error?.message || 'Moises no pudo analizar el audio');
   }
 }
 
@@ -362,5 +343,4 @@ function showError(err) {
   el.textContent = err.message || String(err);
 }
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
